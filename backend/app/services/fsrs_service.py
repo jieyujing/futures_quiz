@@ -19,7 +19,8 @@ class FSRSService:
         self,
         db: Session,
         limit: int = 20,
-        subject: Optional[str] = None
+        subject: Optional[str] = None,
+        source: Optional[str] = None
     ) -> List[Question]:
         """
         获取推荐复习的题目，强制保持题型比例平衡
@@ -29,6 +30,12 @@ class FSRSService:
         1. 优先获取已到期题目（复习优先）
         2. 如果该类型到期题不足，从新题目中补充
         3. 确保每种题型都有出镜机会，避免单一题型刷屏
+
+        Args:
+            db: 数据库会话
+            limit: 返回题目数量
+            subject: 科目筛选（可选）
+            source: 来源筛选（可选）
         """
         now = datetime.now()
         all_selected = []
@@ -38,6 +45,8 @@ class FSRSService:
         base_query = db.query(Question)
         if subject:
             base_query = base_query.filter(Question.subject == subject)
+        if source:
+            base_query = base_query.filter(Question.source == source)
 
         # 1. 针对每种题型分别分配名额
         for q_type, ratio in self.target_ratios.items():
@@ -96,9 +105,18 @@ class FSRSService:
         self,
         db: Session,
         limit: int = 20,
-        subject: Optional[str] = None
+        subject: Optional[str] = None,
+        source: Optional[str] = None
     ) -> List[Question]:
-        """获取错题，强制保持题型多样性"""
+        """
+        获取错题，强制保持题型多样性
+
+        Args:
+            db: 数据库会话
+            limit: 返回题目数量
+            subject: 科目筛选（可选）
+            source: 来源筛选（可选）
+        """
         now = datetime.now()
         all_selected = []
         selected_ids = set()
@@ -106,6 +124,8 @@ class FSRSService:
         base_query = db.query(Question)
         if subject:
             base_query = base_query.filter(Question.subject == subject)
+        if source:
+            base_query = base_query.filter(Question.source == source)
 
         # 1. 针对每种题型分别分配名额
         for q_type, ratio in self.target_ratios.items():

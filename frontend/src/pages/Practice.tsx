@@ -63,12 +63,16 @@ const Practice: React.FC = () => {
     return (location.state as any)?.mode || 'all';
   }, [location.state]);
 
+  const currentSource = useMemo(() => {
+    return (location.state as any)?.source || undefined;
+  }, [location.state]);
+
   const loadQuestions = useCallback(async () => {
     setLoading(true);
     try {
-      const response = currentMode === 'mistake' 
-        ? await practiceApi.getMistakes(20, currentSubject)
-        : await practiceApi.getNext(20, currentSubject);
+      const response = currentMode === 'mistake'
+        ? await practiceApi.getMistakes(20, currentSubject, currentSource)
+        : await practiceApi.getNext(20, currentSubject, currentSource);
       
       setState(prev => ({
         ...prev,
@@ -90,7 +94,7 @@ const Practice: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentSubject, currentMode]);
+  }, [currentSubject, currentMode, currentSource]);
 
   useEffect(() => {
     loadQuestions();
@@ -287,13 +291,21 @@ const Practice: React.FC = () => {
       {/* 模式标题 */}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-[#0F172A]">
-          {currentMode === 'mistake' ? '错题强化练习' : '智能复习练习'}
+          {currentSource ? `${currentSource} - 专项练习` :
+           currentMode === 'mistake' ? '错题强化练习' : '智能复习练习'}
         </h2>
-        {currentSubject && (
-          <span className="px-3 py-1 bg-blue-50 text-[#1E3A8A] text-xs font-bold rounded-full border border-blue-100">
-            {currentSubject}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {currentSource && (
+            <span className="px-3 py-1 bg-purple-50 text-purple-700 text-xs font-bold rounded-full border border-purple-100">
+              {currentSource}
+            </span>
+          )}
+          {currentSubject && (
+            <span className="px-3 py-1 bg-blue-50 text-[#1E3A8A] text-xs font-bold rounded-full border border-blue-100">
+              {currentSubject}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* 进度条 */}

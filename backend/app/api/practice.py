@@ -29,10 +29,18 @@ fsrs_service = FSRSService()
 def get_next_questions(
     limit: int = 20,
     subject: Optional[str] = None,
+    source: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """获取下一批练习题目"""
-    questions = fsrs_service.get_next_questions(db, limit, subject)
+    """
+    获取下一批练习题目
+
+    Args:
+        limit: 返回题目数量
+        subject: 科目筛选（可选）
+        source: 来源筛选（可选）
+    """
+    questions = fsrs_service.get_next_questions(db, limit, subject, source)
 
     result = []
     for q in questions:
@@ -58,10 +66,18 @@ def get_next_questions(
 def get_mistake_questions(
     limit: int = 20,
     subject: Optional[str] = None,
+    source: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """获取错题列表进行专项练习"""
-    questions = fsrs_service.get_mistake_questions(db, limit, subject)
+    """
+    获取错题列表进行专项练习
+
+    Args:
+        limit: 返回题目数量
+        subject: 科目筛选（可选）
+        source: 来源筛选（可选）
+    """
+    questions = fsrs_service.get_mistake_questions(db, limit, subject, source)
 
     result = []
     for q in questions:
