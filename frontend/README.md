@@ -1,73 +1,32 @@
-# React + TypeScript + Vite
+# 期货刷题助手 - 前端 / Futures Exam Practice Assistant - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+这是刷题助手的前端部分，使用 React 19 和 Vite 构建。
+This is the frontend portion of the practice assistant, built with React 19 and Vite.
 
-Currently, two official plugins are available:
+## 技术栈 / Tech Stack
+- **框架 (Framework)**: React 19
+- **构建工具 (Build Tool)**: Vite
+- **语言 (Language)**: TypeScript
+- **样式 (Styling)**: TailwindCSS, Vanilla CSS
+- **图标 (Icons)**: Lucide React
+- **路由 (Routing)**: React Router 7
+- **图表 (Charts)**: Recharts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 目录结构 / Directory Structure
+- `src/components/`: 可复用组件
+- `src/pages/`: 页面组件
+- `src/services/`: API 服务与工具函数
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## 快速开始 / Quick Start
+1. 安装依赖 / Install dependencies:
+   ```bash
+   npm install
+   ```
+2. 启动开发服务器 / Start development server:
+   ```bash
+   npm run dev
+   ```
+3. 构建生产版本 / Build for production:
+   ```bash
+   npm run build
+   ```
