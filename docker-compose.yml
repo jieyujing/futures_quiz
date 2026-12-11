@@ -9,8 +9,8 @@ services:
     volumes:
       - ./backend/data:/app/data # 持久化 SQLite 数据库
       - ./doc:/app/doc           # 挂载文档目录，方便后续导入
-    ports:
-      - "8005:8005"
+    expose:
+      - "8005"
     restart: always
 
   # 前端服务
@@ -19,7 +19,7 @@ services:
       context: ./frontend
     container_name: lklc-frontend
     ports:
-      - "80:80"
+      - "192.168.100.99:18085:80"
     depends_on:
       - backend
     restart: always

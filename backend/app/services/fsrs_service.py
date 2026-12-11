@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, case
 from typing import List, Optional
 import random
-from ..models import Question, LearningRecord, AnswerHistory
+from ..models import Question, LearningRecord, AnswerHistory, QuestionQualityExclusion
 
 
 class FSRSService:
@@ -41,8 +41,9 @@ class FSRSService:
         all_selected = []
         selected_ids = set()
 
-        # 基础查询
-        base_query = db.query(Question)
+        # 过滤数据质量待复核题，覆盖到期、新题和随机补足三种路径。
+        excluded = db.query(QuestionQualityExclusion.question_id)
+        base_query = db.query(Question).filter(~Question.id.in_(excluded))
         if subject:
             base_query = base_query.filter(Question.subject == subject)
         if source:
@@ -121,7 +122,8 @@ class FSRSService:
         all_selected = []
         selected_ids = set()
 
-        base_query = db.query(Question)
+        excluded = db.query(QuestionQualityExclusion.question_id)
+        base_query = db.query(Question).filter(~Question.id.in_(excluded))
         if subject:
             base_query = base_query.filter(Question.subject == subject)
         if source:

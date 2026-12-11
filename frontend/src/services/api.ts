@@ -1,9 +1,8 @@
 import axios from 'axios';
 
-// 开发环境使用 Vite proxy 转发到后端，避免 hostname 不一致问题
-const isDev = import.meta.env.DEV;
+// 统一通过同源 /api 反向代理访问后端，兼容局域网与 HTTPS 入口。
 const api = axios.create({
-  baseURL: isDev ? '/api' : `http://${window.location.hostname}:8005`,
+  baseURL: '/api',
 });
 
 // 题目相关

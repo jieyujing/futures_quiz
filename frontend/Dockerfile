@@ -1,11 +1,11 @@
 # 第一阶段：编译构建
-FROM node:18-alpine AS build-stage
+FROM node:22-alpine AS build-stage
 
 WORKDIR /app
 
 # 安装依赖
 COPY package*.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund --prefer-offline
 
 # 复制源码并构建
 COPY . .
