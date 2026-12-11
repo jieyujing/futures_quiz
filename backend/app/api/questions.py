@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List
 from ..database import get_db
@@ -9,7 +10,6 @@ from ..schemas.question import (
     QuestionListItem,
     QuestionStats
 )
-from collections import Counter
 
 router = APIRouter(prefix="/questions", tags=["题目管理"])
 
@@ -67,13 +67,13 @@ def delete_question(question_id: int, db: Session = Depends(get_db)):
 @router.get("/stats/overview", response_model=QuestionStats)
 def get_stats(db: Session = Depends(get_db)):
     """获取题库统计"""
-    questions = db.query(Question).all()
-
-    by_subject = Counter(q.subject for q in questions)
-    by_type = Counter(q.question_type for q in questions)
+    subjects = db.query(Question.subject, func.count(Question.id)).group_by(Question.subject).all()
+    types = db.query(Question.question_type, func.count(Question.id)).group_by(Question.question_type).all()
+    by_subject = dict(subjects)
+    by_type = dict(types)
 
     return QuestionStats(
-        total=len(questions),
-        by_subject=dict(by_subject),
-        by_type=dict(by_type)
+        total=sum(by_subject.values()),
+        by_subject=by_subject,
+        by_type=by_type,
     )

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Form
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional, Dict
 import os
@@ -80,8 +81,8 @@ async def import_docx(
 @router.get("/sources")
 def list_sources(db: Session = Depends(get_db)):
     """列出所有已导入的题库来源"""
-    sources = db.query(Question.source).distinct().all()
-    return [{"source": s[0], "count": db.query(Question).filter(Question.source == s[0]).count()} for s in sources]
+    counts = db.query(Question.source, func.count(Question.id)).group_by(Question.source).all()
+    return [{"source": source, "count": count} for source, count in counts]
 
 
 @router.delete("/source/{source_name}")
