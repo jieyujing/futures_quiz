@@ -15,6 +15,28 @@ class FSRSService:
         # 默认推荐比例
         self.target_ratios = {"单选": 0.45, "多选": 0.35, "判断": 0.20}
 
+    @staticmethod
+    def _sample_eligible(db: Session, query, count: int, bounds, *, probe: bool):
+        """Uniform random draw, avoiding full-table random sort for dense pools.
+
+        A random subset of the full integer ID range is exchangeable: every
+        eligible question has the same selection probability. For sparse pools,
+        or when the probe misses, fall back to SQLite's unbiased random sort.
+        Never use an offset/ordered-ID shortcut that favors particular IDs.
+        """
+        if count <= 0:
+            return []
+        if probe and bounds[0] is not None and bounds[1] is not None:
+            low, high = bounds
+            span = high - low + 1
+            if 0 < span <= 100_000 and count <= 64:
+                sample_size = min(span, max(128, count * 8))
+                candidate_ids = random.sample(range(low, high + 1), sample_size)
+                eligible = query.filter(Question.id.in_(candidate_ids)).all()
+                if len(eligible) >= count:
+                    return random.sample(eligible, count)
+        return query.order_by(func.random()).limit(count).all()
+
     def get_next_questions(
         self,
         db: Session,
@@ -48,6 +70,7 @@ class FSRSService:
             base_query = base_query.filter(Question.subject == subject)
         if source:
             base_query = base_query.filter(Question.source == source)
+        bounds = db.query(func.min(Question.id), func.max(Question.id)).one() if not source else (None, None)
 
         # 1. 针对每种题型分别分配名额
         for q_type, ratio in self.target_ratios.items():
@@ -72,16 +95,14 @@ class FSRSService:
             # (B) 如果该类型到期题不足，从未学习的新题中补充
             if len(due_qs) < type_limit:
                 needed = type_limit - len(due_qs)
-                new_qs = (
+                candidates = (
                     base_query.join(LearningRecord, isouter=True)
                     .filter(
                         LearningRecord.id == None,
                         (Question.question_type == q_type) | (Question.question_type.like(f"%{q_type}%"))
                     )
-                    .order_by(func.random()) # 新题随机展现
-                    .limit(needed)
-                    .all()
                 )
+                new_qs = self._sample_eligible(db, candidates, needed, bounds, probe=not source)
                 for q in new_qs:
                     all_selected.append(q)
                     selected_ids.add(q.id)
@@ -89,13 +110,11 @@ class FSRSService:
         # 2. 如果总体名额还没满（例如某种题型已在整个库中消耗殆尽），随机补齐
         if len(all_selected) < limit:
             remaining = limit - len(all_selected)
-            extra_qs = (
+            candidates = (
                 base_query.join(LearningRecord, isouter=True)
                 .filter(~Question.id.in_(list(selected_ids) if selected_ids else [-1]))
-                .order_by(func.random())
-                .limit(remaining)
-                .all()
             )
+            extra_qs = self._sample_eligible(db, candidates, remaining, bounds, probe=not source)
             all_selected.extend(extra_qs)
 
         # 3. 结果打乱，保证顺序不固定
@@ -128,6 +147,7 @@ class FSRSService:
             base_query = base_query.filter(Question.subject == subject)
         if source:
             base_query = base_query.filter(Question.source == source)
+        bounds = db.query(func.min(Question.id), func.max(Question.id)).one() if not source else (None, None)
 
         # 1. 针对每种题型分别分配名额
         for q_type, ratio in self.target_ratios.items():
@@ -154,16 +174,14 @@ class FSRSService:
                 needed = type_limit - len(mistake_qs)
                 # 补充逻辑：优先未学习的新题 > 其次已学习但不是错题的
                 # 为了简单和多样性，这里直接从全量新题/非错题中随机选
-                fill_qs = (
+                candidates = (
                     base_query.join(LearningRecord, isouter=True)
                     .filter(
                         (LearningRecord.mistake_count == None) | (LearningRecord.mistake_count == 0),
                         (Question.question_type == q_type) | (Question.question_type.like(f"%{q_type}%"))
                     )
-                    .order_by(func.random())
-                    .limit(needed)
-                    .all()
                 )
+                fill_qs = self._sample_eligible(db, candidates, needed, bounds, probe=not source)
                 for q in fill_qs:
                     all_selected.append(q)
                     selected_ids.add(q.id)
@@ -171,13 +189,11 @@ class FSRSService:
         # 2. 补齐
         if len(all_selected) < limit:
             remaining = limit - len(all_selected)
-            extra_qs = (
+            candidates = (
                 base_query.join(LearningRecord, isouter=True)
                 .filter(~Question.id.in_(list(selected_ids) if selected_ids else [-1]))
-                .order_by(func.random())
-                .limit(remaining)
-                .all()
             )
+            extra_qs = self._sample_eligible(db, candidates, remaining, bounds, probe=not source)
             all_selected.extend(extra_qs)
 
         random.shuffle(all_selected)
